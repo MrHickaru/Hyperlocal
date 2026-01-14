@@ -1,0 +1,268 @@
+// Prisma Schema for HyperLocal Gig Marketplace
+// PostgreSQL + PostGIS
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===========================================
+// USER & IDENTITY
+// ===========================================
+
+enum UserRole {
+  CUSTOMER
+  WORKER
+  BOTH
+}
+
+enum KycTier {
+  NONE       // No KYC - very limited access
+  PHONE_ONLY // Phone verified - can post tasks up to ₹500
+  FULL       // Aadhaar + PAN - full access
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  phone       String   @unique
+  role        UserRole @default(CUSTOMER)
+  kycTier     KycTier  @default(NONE)
+  
+  // Ratings (separate for each role)
+  customerRating Float @default(5.0)
+  workerRating   Float @default(5.0)
+  
+  // Device binding for security
+  deviceId    String?
+  
+  // Razorpay Route (Worker Settlements)
+  razorpayAccountId     String?  // Linked Account ID for receiving transfers
+  razorpayFundAccountId String?  // Fund Account ID (for penny drop validation)
+  bankAccountVerified   Boolean  @default(false)
+  
+  // Push Notifications (FCM)
+  fcmToken              String?  // Firebase Cloud Messaging token for this device
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  kyc              Kyc?
+  wallet           Wallet?
+  createdTasks     Task[]          @relation("TaskCreator")
+  assignedTasks    Task[]          @relation("TaskWorker")
+  locationLogs     LocationLog[]
+  sentMessages     ChatMessage[]   @relation("MessageSender")
+  receivedMessages ChatMessage[]   @relation("MessageReceiver")
+}
+
+model Kyc {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id])
+  
+  status       KycStatus @default(PENDING)
+  
+  // We store HASH of Aadhaar, never raw number (compliance)
+  aadhaarHash  String?
+  panVerified  Boolean   @default(false)
+  livenessPass Boolean   @default(false)
+  
+  // Verification metadata
+  verifiedAt   DateTime?
+  rejectedAt   DateTime?
+  rejectionReason String?
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+// ===========================================
+// WALLET & PAYMENTS
+// ===========================================
+
+model Wallet {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+  
+  // Ledger-style balance (not real money storage)
+  balance        Float    @default(0)
+  blockedBalance Float    @default(0) // Funds held during active tasks
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  transactions   WalletTransaction[]
+}
+
+enum TransactionType {
+  CREDIT       // Money added
+  DEBIT        // Money deducted
+  HOLD         // Blocked for task
+  RELEASE      // Released after completion
+  REFUND       // Returned to customer
+}
+
+model WalletTransaction {
+  id          String          @id @default(cuid())
+  walletId    String
+  wallet      Wallet          @relation(fields: [walletId], references: [id])
+  
+  type        TransactionType
+  amount      Float
+  description String?
+  
+  // Link to task if applicable
+  taskId      String?
+  task        Task?           @relation(fields: [taskId], references: [id])
+  
+  createdAt   DateTime        @default(now())
+}
+
+enum PaymentIntentStatus {
+  PENDING     // Order created, awaiting payment
+  AUTHORIZED  // Razorpay Route: funds authorized
+  CAPTURED    // Payment captured after task completion
+  VOIDED      // Authorization cancelled
+  REFUNDED
+}
+
+model PaymentIntent {
+  id                String              @id @default(cuid())
+  taskId            String              @unique
+  task              Task                @relation(fields: [taskId], references: [id])
+  
+  amount            Float
+  status            PaymentIntentStatus @default(PENDING)
+  
+  // Razorpay Route IDs
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpayAuthId    String?
+  
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+// ===========================================
+// TASKS (GIGS)
+// ===========================================
+
+enum TaskStatus {
+  OPEN        // Posted, waiting for worker
+  LOCKED      // Being claimed (atomic lock in progress)
+  ASSIGNED    // Worker assigned
+  IN_PROGRESS // Worker started (Start OTP verified)
+  REVIEW      // Completed, pending confirmation
+  COMPLETED   // Both parties confirmed
+  CANCELLED   // Task cancelled
+  EXPIRED     // Auto-expired (stale task)
+  DISPUTED    // Under dispute resolution
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  
+  // Task details
+  title       String
+  description String
+  price       Float
+  
+  // Location - stored as latitude/longitude
+  // PostGIS POINT can be created via raw SQL migration
+  pickupLat   Float
+  pickupLng   Float
+  dropLat     Float?
+  dropLng     Float?
+  
+  status      TaskStatus @default(OPEN)
+  
+  // Atomic locking token (for race condition prevention)
+  lockToken   String?
+  lockedAt    DateTime?
+  
+  // OTP Handshake
+  otpStart    String?    // 4-digit code for start verification
+  otpEnd      String?    // 4-digit code for completion verification
+  
+  // Timestamps
+  startedAt   DateTime?
+  completedAt DateTime?
+  expiresAt   DateTime?  // Auto-expire if not accepted
+  
+  // Relations
+  creatorId   String
+  creator     User       @relation("TaskCreator", fields: [creatorId], references: [id])
+  
+  workerId    String?
+  worker      User?      @relation("TaskWorker", fields: [workerId], references: [id])
+  
+  paymentIntent      PaymentIntent?
+  walletTransactions WalletTransaction[]
+  locationLogs       LocationLog[]
+  chatMessages       ChatMessage[]
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  @@index([status])
+  @@index([creatorId])
+  @@index([workerId])
+}
+
+// ===========================================
+// LOCATION TRACKING
+// ===========================================
+
+model LocationLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  taskId    String?
+  task      Task?    @relation(fields: [taskId], references: [id])
+  
+  latitude  Float
+  longitude Float
+  accuracy  Float?
+  
+  // For dispute resolution
+  timestamp DateTime @default(now())
+  
+  @@index([userId, timestamp])
+  @@index([taskId])
+}
+
+// ===========================================
+// CHAT & COMMUNICATION
+// ===========================================
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id])
+  
+  senderId   String
+  sender     User     @relation("MessageSender", fields: [senderId], references: [id])
+  
+  receiverId String
+  receiver   User     @relation("MessageReceiver", fields: [receiverId], references: [id])
+  
+  content    String   // Auto-masked for phone/email/UPI
+  masked     Boolean  @default(false) // True if content was sanitized
+  
+  createdAt  DateTime @default(now())
+  
+  @@index([taskId])
+}

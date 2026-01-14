@@ -1,0 +1,16 @@
+{
+  "name": "hyperlocal-gig-marketplace",
+  "version": "1.0.0",
+  "description": "HyperLocal Gig Marketplace Monorepo",
+  "scripts": {
+    "start": "concurrently \"npm run start:server\" \"npm run start:client\"",
+    "start:server": "cd server && npm run dev",
+    "start:client": "cd client && npm start"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.0.0"
+  }
+}
