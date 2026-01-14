@@ -17,7 +17,7 @@
                 "buildType": "apk"
             },
             "env": {
-                "EXPO_PUBLIC_API_URL": "https://ariana-disconcerted-allogenically.ngrok-free.app"
+                "EXPO_PUBLIC_API_URL": "https://hyperlocal-qlv7.onrender.com"
             }
         },
         "production": {
