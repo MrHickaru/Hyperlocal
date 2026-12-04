@@ -43,7 +43,8 @@
           "locationAlwaysAndWhenInUsePermission": "Allow HyperLocal Gig to use your location for task tracking."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

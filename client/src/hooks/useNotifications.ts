@@ -140,25 +140,29 @@ export function useNotifications() {
 async function setupNotificationChannels(): Promise<void> {
     if (Platform.OS !== 'android') return;
 
-    // Default channel
-    await Notifications.setNotificationChannelAsync('default', {
-        name: 'Default',
-        importance: Notifications.AndroidImportance.DEFAULT,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#10D7CA',
-    });
+    try {
+        // Default channel
+        await Notifications.setNotificationChannelAsync('default', {
+            name: 'Default',
+            importance: Notifications.AndroidImportance.DEFAULT,
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#10D7CA',
+        });
 
-    // High-priority channel for new task alerts (wakes up workers!)
-    await Notifications.setNotificationChannelAsync('new_tasks', {
-        name: 'New Task Alerts',
-        description: 'Alerts for new tasks nearby that you can earn from',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 500, 200, 500],
-        lightColor: '#00FF00',
-        sound: 'default',
-        enableVibrate: true,
-        showBadge: true,
-    });
+        // High-priority channel for new task alerts (wakes up workers!)
+        await Notifications.setNotificationChannelAsync('new_tasks', {
+            name: 'New Task Alerts',
+            description: 'Alerts for new tasks nearby that you can earn from',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 500, 200, 500],
+            lightColor: '#00FF00',
+            sound: 'default',
+            enableVibrate: true,
+            showBadge: true,
+        });
+    } catch (error) {
+        console.warn('Skipping Android notification channel setup (unsupported in Expo Go):', error);
+    }
 }
 
 /**

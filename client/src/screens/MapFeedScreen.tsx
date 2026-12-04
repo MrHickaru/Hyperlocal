@@ -60,23 +60,31 @@ export function MapFeedScreen() {
     // Get initial User Location
     useEffect(() => {
         (async () => {
-            let { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                Alert.alert('Permission denied', 'Allow location access to see nearby tasks');
-                return;
-            }
-            setLocationPermission(true);
+            try {
+                let { status } = await Location.requestForegroundPermissionsAsync();
+                if (status !== 'granted') {
+                    Alert.alert('Permission denied', 'Allow location access to see nearby tasks');
+                    return;
+                }
+                setLocationPermission(true);
 
-            let userLocation = await Location.getCurrentPositionAsync({});
-            const region = {
-                latitude: userLocation.coords.latitude,
-                longitude: userLocation.coords.longitude,
-                latitudeDelta: 0.05,
-                longitudeDelta: 0.05,
-            };
-            setLocation(region);
-            lastSearchLocation.current = region;
-            mapRef.current?.animateToRegion(region, 1000);
+                let userLocation =
+                    (await Location.getLastKnownPositionAsync({})) ||
+                    (await Location.getCurrentPositionAsync({}));
+                if (!userLocation) return;
+
+                const region = {
+                    latitude: userLocation.coords.latitude,
+                    longitude: userLocation.coords.longitude,
+                    latitudeDelta: 0.05,
+                    longitudeDelta: 0.05,
+                };
+                setLocation(region);
+                lastSearchLocation.current = region;
+                mapRef.current?.animateToRegion(region, 1000);
+            } catch (error) {
+                console.warn('Location unavailable, using default map region:', error);
+            }
         })();
     }, []);
 
