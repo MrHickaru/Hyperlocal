@@ -111,7 +111,7 @@ export function MyTasksScreen() {
                 renderItem={renderTask}
                 keyExtractor={(item) => item.id}
                 refreshControl={
-                    <RefreshControl refreshing={isLoading} onRefresh={refetch} tintColor="#00d9ff" />
+                    <RefreshControl refreshing={isLoading} onRefresh={() => { refetch(); }} tintColor="#00d9ff" />
                 }
                 ListEmptyComponent={
                     <View style={styles.empty}>

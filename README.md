@@ -1,6 +1,14 @@
 # HyperLocal Gig Marketplace
 
-A mobile marketplace for hyper-local real-world tasks.
+A clean, barebones mobile marketplace for hyper-local real-world tasks built with **NestJS + Prisma + PostgreSQL** and **React Native (Expo)**.
+
+## Core Features
+
+- **Dual-role users**: Switch seamlessly between Customer and Worker modes
+- **Nearby task feed**: Discover open tasks around your current GPS location
+- **Atomic task claiming**: Race-condition safe task assignment via Prisma transactions
+- **Dual-OTP handshake**: Start & completion OTP verification between customer and worker
+- **Dark theme UI**: Clean, modern mobile interface
 
 ## Project Structure
 
@@ -8,18 +16,17 @@ A mobile marketplace for hyper-local real-world tasks.
 hyperlocal-gig-app/
 ├── server/         # NestJS Backend API
 │   ├── src/
-│   │   ├── auth/       # OTP + JWT authentication
-│   │   ├── tasks/      # Task CRUD + atomic claiming
-│   │   ├── location/   # Redis GEO + PostgreSQL logs
-│   │   ├── payments/   # Razorpay Route mock
-│   │   └── prisma/     # Database client
+│   │   ├── auth/       # Phone OTP + JWT authentication
+│   │   ├── tasks/      # Task CRUD, nearby search, atomic claiming, OTP handshake
+│   │   ├── prisma/     # PostgreSQL Prisma client
+│   │   └── logger/     # Structured Pino logging
 │   └── prisma/
 │       └── schema.prisma
 │
 └── client/         # React Native (Expo) App
     ├── App.tsx         # Navigation structure
     └── src/
-        ├── screens/    # All app screens
+        ├── screens/    # Auth, MapFeed, CreateTask, TaskDetail, MyTasks, Profile
         ├── store/      # Zustand state management
         └── api/        # Axios API client
 ```
@@ -32,12 +39,20 @@ hyperlocal-gig-app/
 cd server
 npm install
 cp .env.example .env
-# Edit .env with database credentials
+# Set DATABASE_URL in .env
 npx prisma generate
+npx prisma migrate dev
 npm run dev
 ```
 
-### Frontend
+Run tests:
+
+```bash
+cd server
+npm test
+```
+
+### Mobile Client
 
 ```bash
 cd client
@@ -45,12 +60,4 @@ npm install
 npx expo start
 ```
 
-Scan QR with Expo Go app to test on your device.
-
-## Key Features
-
-- **Dual-role users**: Switch between Customer and Worker modes
-- **Atomic task assignment**: Race-condition safe claiming
-- **OTP handshake**: Start/End verification for trust
-- **Offline-first**: TanStack Query + AsyncStorage persistence
-- **Dark theme UI**: Premium, modern design
+Scan the QR code with Expo Go (dev OTP is `1234`).

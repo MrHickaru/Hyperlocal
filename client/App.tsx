@@ -13,15 +13,9 @@ import { MyTasksScreen } from './src/screens/MyTasksScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { CreateTaskScreen } from './src/screens/CreateTaskScreen';
-import { KycScreen } from './src/screens/KycScreen';
-import { WalletScreen } from './src/screens/WalletScreen';
-import { PayoutSettingsScreen } from './src/screens/PayoutSettingsScreen';
 
 // Store
 import { useAuthStore } from './src/store/authStore';
-
-// Hooks
-import { useNotifications } from './src/hooks/useNotifications';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -86,9 +80,6 @@ function MainTabs() {
 export default function App() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  // Initialize push notifications (registers token when authenticated)
-  useNotifications();
-
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
@@ -125,21 +116,6 @@ export default function App() {
                     title: 'Create Task',
                     presentation: 'modal',
                   }}
-                />
-                <Stack.Screen
-                  name="Kyc"
-                  component={KycScreen}
-                  options={{ title: 'Identity Verification' }}
-                />
-                <Stack.Screen
-                  name="Wallet"
-                  component={WalletScreen}
-                  options={{ title: 'Wallet' }}
-                />
-                <Stack.Screen
-                  name="PayoutSettings"
-                  component={PayoutSettingsScreen}
-                  options={{ title: 'Payout Settings' }}
                 />
               </>
             )}

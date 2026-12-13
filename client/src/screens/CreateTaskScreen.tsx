@@ -14,8 +14,7 @@ import {
 import * as Location from 'expo-location';
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { tasksApi, paymentsApi } from '../api';
-import RazorpayCheckout from 'react-native-razorpay';
+import { tasksApi } from '../api';
 
 export function CreateTaskScreen() {
     const navigation = useNavigation();
@@ -24,7 +23,6 @@ export function CreateTaskScreen() {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [price, setPrice] = useState('');
-    const [paymentStep, setPaymentStep] = useState<'form' | 'paying'>('form');
 
     // Location
     const [pickupLat, setPickupLat] = useState<number | null>(null);
@@ -55,7 +53,6 @@ export function CreateTaskScreen() {
         mutationFn: async () => {
             if (!pickupLat || !pickupLng) throw new Error("Location not set");
 
-            // Step 1: Create task + Razorpay order
             const response = await tasksApi.create({
                 title,
                 description,
@@ -64,50 +61,16 @@ export function CreateTaskScreen() {
                 pickupLng,
             });
 
-            const { task, orderDetails } = response.data;
-
-            // Step 2: Open Razorpay Checkout
-            setPaymentStep('paying');
-
-            const options = {
-                description: `Payment for: ${title}`,
-                image: 'https://your-logo-url.com/logo.png', // Optional
-                currency: 'INR',
-                key: orderDetails.keyId,
-                amount: orderDetails.amount * 100, // Razorpay uses paise
-                name: 'HyperLocal Gigs',
-                order_id: orderDetails.orderId,
-                prefill: {
-                    contact: '', // Will be filled by Razorpay
-                    name: '',
-                },
-                theme: { color: '#00d9ff' },
-            };
-
-            const paymentResult = await RazorpayCheckout.open(options);
-
-            // Step 3: Verify payment on backend (CRITICAL for security)
-            await paymentsApi.verifyPayment({
-                razorpay_order_id: paymentResult.razorpay_order_id,
-                razorpay_payment_id: paymentResult.razorpay_payment_id,
-                razorpay_signature: paymentResult.razorpay_signature,
-            });
-
-            return task;
+            return response.data.task;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['nearbyTasks'] });
-            Alert.alert('Success', 'Task posted! Workers nearby will be notified.');
+            queryClient.invalidateQueries({ queryKey: ['myTasks'] });
+            Alert.alert('Success', 'Task posted!');
             navigation.goBack();
         },
         onError: (error: any) => {
-            setPaymentStep('form');
-            // Check if user cancelled payment
-            if (error?.code === 'PAYMENT_CANCELLED') {
-                Alert.alert('Cancelled', 'Payment was cancelled. The task was not posted.');
-            } else {
-                Alert.alert('Error', error.response?.data?.message || error.message || 'Failed to create task');
-            }
+            Alert.alert('Error', error.response?.data?.message || error.message || 'Failed to create task');
         },
     });
 
@@ -213,18 +176,12 @@ export function CreateTaskScreen() {
                     {createMutation.isPending ? (
                         <View style={styles.loadingRow}>
                             <ActivityIndicator color="#000" />
-                            <Text style={styles.loadingText}>
-                                {paymentStep === 'paying' ? 'Complete payment...' : 'Creating task...'}
-                            </Text>
+                            <Text style={styles.loadingText}>Creating task...</Text>
                         </View>
                     ) : (
-                        <Text style={styles.submitText}>Pay & Post Task</Text>
+                        <Text style={styles.submitText}>Post Task</Text>
                     )}
                 </TouchableOpacity>
-
-                <Text style={styles.termsText}>
-                    By posting, you authorize payment. Funds are held securely until the task is verified complete.
-                </Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );

@@ -11,7 +11,8 @@
         "start:prod": "node dist/main",
         "prisma:generate": "prisma generate",
         "prisma:migrate": "prisma migrate dev",
-        "prisma:studio": "prisma studio"
+        "prisma:studio": "prisma studio",
+        "test": "jest"
     },
     "dependencies": {
         "@nestjs/common": "^10.0.0",
@@ -38,9 +39,12 @@
         "@nestjs/schematics": "^10.0.0",
         "@types/bcrypt": "^5.0.0",
         "@types/express": "^4.17.17",
+        "@types/jest": "^30.0.0",
         "@types/jsonwebtoken": "^9.0.0",
         "@types/node": "^20.0.0",
+        "jest": "^30.5.2",
         "prisma": "^5.0.0",
+        "ts-jest": "^29.4.15",
         "ts-node": "^10.9.0",
         "typescript": "^5.0.0"
     }
