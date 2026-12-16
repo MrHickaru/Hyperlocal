@@ -7,7 +7,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Screens
-import { AuthScreen } from './src/screens/AuthScreen';
 import { MapFeedScreen } from './src/screens/MapFeedScreen';
 import { MyTasksScreen } from './src/screens/MyTasksScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -15,7 +14,6 @@ import { TaskDetailScreen } from './src/screens/TaskDetailScreen';
 import { CreateTaskScreen } from './src/screens/CreateTaskScreen';
 
 // Store
-import { useAuthStore } from './src/store/authStore';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -78,8 +76,6 @@ function MainTabs() {
 }
 
 export default function App() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
@@ -91,34 +87,24 @@ export default function App() {
               contentStyle: { backgroundColor: '#0f0f23' },
             }}
           >
-            {!isAuthenticated ? (
-              <Stack.Screen
-                name="Auth"
-                component={AuthScreen}
-                options={{ headerShown: false }}
-              />
-            ) : (
-              <>
-                <Stack.Screen
-                  name="Main"
-                  component={MainTabs}
-                  options={{ headerShown: false }}
-                />
-                <Stack.Screen
-                  name="TaskDetail"
-                  component={TaskDetailScreen}
-                  options={{ title: 'Task Details' }}
-                />
-                <Stack.Screen
-                  name="CreateTask"
-                  component={CreateTaskScreen}
-                  options={{
-                    title: 'Create Task',
-                    presentation: 'modal',
-                  }}
-                />
-              </>
-            )}
+            <Stack.Screen
+              name="Main"
+              component={MainTabs}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="TaskDetail"
+              component={TaskDetailScreen}
+              options={{ title: 'Task Details' }}
+            />
+            <Stack.Screen
+              name="CreateTask"
+              component={CreateTaskScreen}
+              options={{
+                title: 'Create Task',
+                presentation: 'modal',
+              }}
+            />
           </Stack.Navigator>
         </NavigationContainer>
       </QueryClientProvider>

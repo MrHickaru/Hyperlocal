@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Switch, ScrollView } from 're
 import { useAuthStore } from '../store/authStore';
 
 export function ProfileScreen() {
-    const { user, isWorkerMode, toggleMode, logout } = useAuthStore();
+    const { user, isWorkerMode, toggleMode } = useAuthStore();
 
     return (
         <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -43,10 +43,6 @@ export function ProfileScreen() {
                     <Text style={styles.statLabel}>Worker Rating</Text>
                 </View>
             </View>
-
-            <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-                <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
         </ScrollView>
     );
 }

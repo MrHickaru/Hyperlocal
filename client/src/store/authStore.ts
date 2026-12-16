@@ -11,25 +11,33 @@ interface User {
     workerRating: number;
 }
 
+const DEFAULT_USER: User = {
+    id: 'demo-user-1',
+    phone: '9999999999',
+    role: 'BOTH',
+    kycTier: 'FULL',
+    customerRating: 5.0,
+    workerRating: 5.0,
+};
+
 interface AuthState {
     token: string | null;
-    user: User | null;
+    user: User;
     isAuthenticated: boolean;
     isWorkerMode: boolean;
 
     // Actions
     setAuth: (token: string, user: User) => void;
     updateUser: (user: Partial<User>) => void;
-    logout: () => void;
     toggleMode: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
     persist(
-        (set, get) => ({
-            token: null,
-            user: null,
-            isAuthenticated: false,
+        (set) => ({
+            token: 'demo-token',
+            user: DEFAULT_USER,
+            isAuthenticated: true,
             isWorkerMode: false,
 
             setAuth: (token, user) => set({
@@ -39,22 +47,15 @@ export const useAuthStore = create<AuthState>()(
             }),
 
             updateUser: (userData) => set((state) => ({
-                user: state.user ? { ...state.user, ...userData } : null
+                user: { ...state.user, ...userData },
             })),
-
-            logout: () => set({
-                token: null,
-                user: null,
-                isAuthenticated: false,
-                isWorkerMode: false,
-            }),
 
             toggleMode: () => set((state) => ({
                 isWorkerMode: !state.isWorkerMode,
             })),
         }),
         {
-            name: 'auth-storage',
+            name: 'auth-storage-v2',
             storage: createJSONStorage(() => AsyncStorage),
         }
     )
